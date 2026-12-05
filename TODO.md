@@ -2,6 +2,21 @@
 
 ## 作業状況
 
+### コメントのアバターを Gravatar → ダウンロード → 頭文字 の順で決める
+
+- [x] avatar.go — `AvatarResolver`（Gravatar を d=404 で確認 → Atlassian アバターを static_dir/avatars にダウンロード → 空）
+- [x] avatar.go — `avatar_cache.json`（accountId → URL、メールアドレスは保存しない）
+- [x] mdwriter.go / md_sections.go — comment ショートコードの icon を resolver で決める
+- [x] main.go / convert.go — resolver の生成とキャッシュの読み書き
+- [x] jsonsaver.go — JSON 保存時に emailAddress を取り除く
+- [x] jiraclient.go — リクエストヘッダーのログから Authorization を取り除く
+- [x] テスト追加（avatar_test.go、jsonsaver_test.go、mdwriter_test.go）
+- [x] make test・make lint
+- [x] テーマのサブモジュールを更新（hugo-theme-issues #78 のブランチの先頭を指す）
+- [x] 実際に移行して hugo-jira で表示を確認（JIRA の API が 404 のため、保存済み JSON から convert で確認）
+- [x] サブエージェントでレビュー・指摘の反映（Gravatar の一時障害をキャッシュしない、https の JIRA にだけ認証、リダイレクトで認証を外す、ログから URL を除く、キャッシュ値の検証、ロックの粒度）
+- [x] CHANGELOG.md・README.md 更新、コミット・PR作成
+
 ### トップページのプロジェクト一覧を名前昇順に表示
 
 - [x] `hugo-jira/themes/hugo-theme-issues/layouts/home.html` — `range sort` で Title 昇順ソートを追加

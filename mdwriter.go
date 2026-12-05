@@ -76,6 +76,7 @@ type MarkdownWriter struct {
 	confluenceClient *ConfluenceClient
 	confluenceSpaces map[string]string // pageID -> spaceName（事前解決済み）
 	projectKeys      map[string]bool   // プロジェクトキーのセット（プレーンテキストリンク変換用）
+	avatarProvider   AvatarProvider    // アバターの URL を決める（nil なら icon を出さず、テーマが頭文字を表示する）
 }
 
 // NewMarkdownWriter は新しいMarkdownWriterを作成する
@@ -99,6 +100,11 @@ func (mw *MarkdownWriter) SetConfluenceClient(client *ConfluenceClient) {
 // SetConfluenceSpaces は事前解決済みのConfluenceスペース名マップを設定する
 func (mw *MarkdownWriter) SetConfluenceSpaces(spaces map[string]string) {
 	mw.confluenceSpaces = spaces
+}
+
+// SetAvatarProvider はアバターの URL を決める AvatarProvider を設定する
+func (mw *MarkdownWriter) SetAvatarProvider(provider AvatarProvider) {
+	mw.avatarProvider = provider
 }
 
 // SetProjectKeys はプロジェクトキー一覧を設定する
@@ -240,18 +246,14 @@ func (mw *MarkdownWriter) getUser(user *cloud.User) string {
 	return user.DisplayName
 }
 
-// getAvatarURL はユーザーのアバターURLを取得する（24x24サイズ）
+// getAvatarURL はユーザーのアバターの URL（またはサイト内の相対パス）を返す。
+// Atlassian のアバター URL は直接参照しない（ログインしないと見えないことがあるため）。
+// 決められないときは空文字を返し、テーマが名前の頭文字を表示する
 func (mw *MarkdownWriter) getAvatarURL(user *cloud.User) string {
-	if user == nil {
+	if user == nil || mw.avatarProvider == nil {
 		return ""
 	}
-
-	// AvatarUrlsが存在しない場合は空文字を返す
-	if user.AvatarUrls.Two4X24 == "" {
-		return ""
-	}
-
-	return user.AvatarUrls.Two4X24
+	return mw.avatarProvider.AvatarURL(user)
 }
 
 // getFieldString はフィールド情報から文字列を取得する
