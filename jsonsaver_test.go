@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -378,3 +379,82 @@ func TestIssueData_ConfluenceSpaces_OmitemptyWhenNil(t *testing.T) {
 	}
 }
 
+// TestJSONSaver_RemovesEmailAddresses は保存した JSON にメールアドレスが残らないことを確かめる
+func TestJSONSaver_RemovesEmailAddresses(t *testing.T) {
+	tempDir := t.TempDir()
+	user := func(id, email string) *cloud.User {
+		return &cloud.User{AccountID: id, DisplayName: id, EmailAddress: email}
+	}
+	issue := &cloud.Issue{
+		Key: "TEST-1",
+		Fields: &cloud.IssueFields{
+			Project:  cloud.Project{Key: "TEST"},
+			Reporter: user("reporter", "reporter@example.com"),
+			Assignee: user("assignee", "assignee@example.com"),
+			Creator:  user("creator", "creator@example.com"),
+			Comments: &cloud.Comments{Comments: []*cloud.Comment{
+				{ID: "1", Author: user("commenter", "commenter@example.com"), Body: "hi"},
+			}},
+			Unknowns: map[string]interface{}{
+				"customfield_10100": map[string]interface{}{"accountId": "picker", "emailAddress": "picker@example.com"},
+				"customfield_10101": float64(12345678901234),
+			},
+		},
+		Changelog: &cloud.Changelog{Histories: []cloud.ChangelogHistory{
+			{Id: "1", Author: *user("changer", "changer@example.com")},
+		}},
+	}
+	saver := NewJSONSaver(tempDir)
+	path, err := saver.SaveIssue(&IssueData{
+		Issue:            issue,
+		DevStatusRawJSON: json.RawMessage(`{"id":9007199254740993,"author":{"emailAddress":"dev@example.com"}}`),
+		SavedAt:          "2026-01-01T00:00:00Z",
+	})
+	if err != nil {
+		t.Fatalf("SaveIssue: %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	if strings.Contains(text, "emailAddress") || strings.Contains(text, "@example.com") {
+		t.Errorf("JSON にメールアドレスが残っている:\n%s", text)
+	}
+	// 大きな整数の精度が落ちていないこと
+	if !strings.Contains(text, "9007199254740993") {
+		t.Errorf("大きな整数の精度が落ちた")
+	}
+
+	loaded, err := saver.LoadIssue(path)
+	if err != nil {
+		t.Fatalf("LoadIssue: %v", err)
+	}
+	if loaded.Issue.Fields.Reporter.AccountID != "reporter" || loaded.Issue.Fields.Comments.Comments[0].Author.DisplayName != "commenter" {
+		t.Errorf("ユーザー情報が読み戻せない: %+v", loaded.Issue.Fields.Reporter)
+	}
+	if loaded.Issue.Fields.Reporter.EmailAddress != "" {
+		t.Errorf("読み戻したデータにメールアドレスがある")
+	}
+	// 元のデータは変更しない（Markdown 生成でアバターを決めるのに使う）
+	if issue.Fields.Reporter.EmailAddress != "reporter@example.com" {
+		t.Errorf("保存で元の課題データのメールアドレスが消えた")
+	}
+}
+
+// TestRedactAuthHeader はログ用ヘッダーで Authorization が伏せられることを確かめる
+func TestRedactAuthHeader(t *testing.T) {
+	h := http.Header{}
+	h.Set("Accept", "application/json")
+	h.Set("Authorization", "Basic c2VjcmV0")
+	got := redactAuthHeader(h)
+	if got.Get("Authorization") != "[REDACTED]" {
+		t.Errorf("Authorization = %q", got.Get("Authorization"))
+	}
+	if h.Get("Authorization") != "Basic c2VjcmV0" {
+		t.Errorf("元のヘッダーを書き換えた")
+	}
+	if got.Get("Accept") != "application/json" {
+		t.Errorf("他のヘッダーが消えた")
+	}
+}

@@ -81,6 +81,9 @@ func convertFromJSON(ctx context.Context, cmd *cli.Command) error {
 	}
 	var userMappingMu sync.Mutex
 
+	// アバターはキャッシュを優先し、ないアカウントだけ決める（goroutine間で共有）
+	avatarResolver := loadAvatarResolver(config, false)
+
 	// workers数の決定: CLIフラグ明示指定 > config.toml > デフォルト(4)
 	workers := config.Convert.Workers
 	if cmd.IsSet("workers") {
@@ -128,6 +131,7 @@ func convertFromJSON(ctx context.Context, cmd *cli.Command) error {
 
 			// Markdown生成
 			mdWriter := NewMarkdownWriter(outputDir, mergedMapping, config)
+			mdWriter.SetAvatarProvider(avatarResolver)
 
 			// 事前解決済みConfluenceスペース名を設定（APIアクセスなし）
 			if len(data.ConfluenceSpaces) > 0 {
@@ -209,6 +213,8 @@ func convertFromJSON(ctx context.Context, cmd *cli.Command) error {
 		}(i, jsonFile)
 	}
 	wg.Wait()
+
+	saveAvatarResolverCache(config, avatarResolver)
 
 	// UserMappingキャッシュを保存（全goroutine完了後）
 	userMappingMu.Lock()

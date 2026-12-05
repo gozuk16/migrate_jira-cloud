@@ -227,6 +227,10 @@ func fetchIssue(ctx context.Context, cmd *cli.Command) error {
 	// Markdown出力
 	mdWriter := NewMarkdownWriter(config.Output.MarkdownDir, userMapping, config)
 
+	// アバターの決定（Gravatar → ダウンロード → 頭文字）。実行ごとに 1 回は決め直す
+	avatarResolver := loadAvatarResolver(config, true)
+	mdWriter.SetAvatarProvider(avatarResolver)
+
 	// 事前解決済みConfluenceスペース名を設定
 	if len(confluenceSpaces) > 0 {
 		mdWriter.SetConfluenceSpaces(confluenceSpaces)
@@ -286,6 +290,9 @@ func fetchIssue(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	fmt.Printf("Markdownファイルを出力しました: %s/%s/%s/index.md\n", config.Output.MarkdownDir, projectKey, issue.Key)
+
+	// アバターキャッシュを保存
+	saveAvatarResolverCache(config, avatarResolver)
 
 	// UserMappingキャッシュを保存
 	if err := SaveUserMapping(config.UserMappingCachePath(), userMapping); err != nil {
@@ -355,6 +362,10 @@ func searchIssues(ctx context.Context, cmd *cli.Command) error {
 	// 各課題を処理
 	downloader := NewDownloader(config.JIRA.Email, config.JIRA.APIToken)
 	mdWriter := NewMarkdownWriter(config.Output.MarkdownDir, userMapping, config)
+
+	// アバターの決定（Gravatar → ダウンロード → 頭文字）。実行ごとに 1 回は決め直す
+	avatarResolver := loadAvatarResolver(config, true)
+	mdWriter.SetAvatarProvider(avatarResolver)
 
 	// Confluenceクライアントを準備（スペース名の事前解決用）
 	var confluenceClient *ConfluenceClient
@@ -522,6 +533,9 @@ func searchIssues(ctx context.Context, cmd *cli.Command) error {
 			fmt.Printf("  警告: Markdownファイルの出力に失敗しました: %v\n", err)
 		}
 	}
+
+	// アバターキャッシュを保存
+	saveAvatarResolverCache(config, avatarResolver)
 
 	// UserMappingキャッシュを保存
 	if err := SaveUserMapping(config.UserMappingCachePath(), userMapping); err != nil {
