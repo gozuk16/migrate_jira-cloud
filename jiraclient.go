@@ -137,7 +137,7 @@ func (jc *JIRAClient) SearchJQLV3(jql string, maxResults int) ([]string, error) 
 			"url", requestURL,
 			"page", page+1,
 			"maxResults", maxResults,
-			"headers", req.Header)
+			"headers", redactAuthHeader(req.Header))
 
 		// リクエストの実行
 		resp, err := jc.httpClient.Do(req)
@@ -773,4 +773,13 @@ func convertGraphQLToDevStatus(resp *GraphQLDevInfoResponse) *DevStatusDetail {
 	}
 
 	return detail
+}
+
+// redactAuthHeader はログ用に Authorization ヘッダーを伏せたコピーを返す
+func redactAuthHeader(h http.Header) http.Header {
+	out := h.Clone()
+	if out.Get("Authorization") != "" {
+		out.Set("Authorization", "[REDACTED]")
+	}
+	return out
 }

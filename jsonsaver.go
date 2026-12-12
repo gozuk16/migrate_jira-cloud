@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -25,8 +26,8 @@ func (js *JSONSaver) SaveIssue(data *IssueData) (string, error) {
 		return "", fmt.Errorf("JSONディレクトリ作成エラー: %w", err)
 	}
 
-	// JSON生成
-	jsonData, err := json.MarshalIndent(data, "", "  ")
+	// JSON生成（メールアドレスは取り除く）
+	jsonData, err := marshalWithoutEmails(data)
 	if err != nil {
 		return "", fmt.Errorf("JSONマーシャリングエラー: %w", err)
 	}
@@ -53,4 +54,39 @@ func (js *JSONSaver) LoadIssue(jsonPath string) (*IssueData, error) {
 	}
 
 	return &data, nil
+}
+
+// emailAddressKey は JIRA のユーザーオブジェクトでメールアドレスを表すキー
+const emailAddressKey = "emailAddress"
+
+// marshalWithoutEmails は v を JSON にし、どの深さにある "emailAddress" キーも取り除く。
+// 報告者・担当者・コメント・変更履歴・カスタムフィールドなどのユーザーをまとめて対象にする
+func marshalWithoutEmails(v interface{}) ([]byte, error) {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber() // 大きな数値の精度を落とさない
+	var generic interface{}
+	if err := dec.Decode(&generic); err != nil {
+		return nil, err
+	}
+	removeEmailAddresses(generic)
+	return json.MarshalIndent(generic, "", "  ")
+}
+
+// removeEmailAddresses は JSON の値から "emailAddress" キーを再帰的に取り除く
+func removeEmailAddresses(v interface{}) {
+	switch t := v.(type) {
+	case map[string]interface{}:
+		delete(t, emailAddressKey)
+		for _, child := range t {
+			removeEmailAddresses(child)
+		}
+	case []interface{}:
+		for _, child := range t {
+			removeEmailAddresses(child)
+		}
+	}
 }

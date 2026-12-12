@@ -42,6 +42,7 @@ hugo-jira/*
 hugo-jira/themes/*
 !hugo-jira/themes/hugo-theme-issues
 project_keys.json
+avatar_cache.json
 
 # Claude Code and tools
 .claude/

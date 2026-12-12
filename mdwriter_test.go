@@ -3641,33 +3641,52 @@ func TestConvertQuoteMarkupWithLists(t *testing.T) {
 	}
 }
 
+// fakeAvatarProvider は accountId → URL を返すテスト用の AvatarProvider
+type fakeAvatarProvider map[string]string
+
+func (f fakeAvatarProvider) AvatarURL(user *cloud.User) string {
+	if user == nil {
+		return ""
+	}
+	return f[user.AccountID]
+}
+
 // TestGetAvatarURL は getAvatarURL のテスト
 func TestGetAvatarURL(t *testing.T) {
+	provider := fakeAvatarProvider{"acc-1": "https://gravatar.com/avatar/test123?s=48&d=404"}
 	tests := []struct {
 		name     string
+		provider AvatarProvider
 		user     *cloud.User
 		expected string
 	}{
 		{
-			name: "正常系: アバターURLが存在",
-			user: &cloud.User{
-				DisplayName: "Test User",
-				AvatarUrls: cloud.AvatarUrls{
-					Two4X24: "https://secure.gravatar.com/avatar/test123",
-				},
-			},
-			expected: "https://secure.gravatar.com/avatar/test123",
+			name:     "正常系: AvatarProvider が決めた URL を返す",
+			provider: provider,
+			user:     &cloud.User{AccountID: "acc-1", DisplayName: "Test User"},
+			expected: "https://gravatar.com/avatar/test123?s=48&d=404",
+		},
+		{
+			name:     "AvatarProvider が決められないときは空",
+			provider: provider,
+			user:     &cloud.User{AccountID: "acc-2", DisplayName: "Test User"},
+			expected: "",
 		},
 		{
 			name:     "nil ユーザー",
+			provider: provider,
 			user:     nil,
 			expected: "",
 		},
 		{
-			name: "空の AvatarUrls",
+			name:     "AvatarProvider がなければ Atlassian の URL を直接使わず空",
+			provider: nil,
 			user: &cloud.User{
+				AccountID:   "acc-1",
 				DisplayName: "Test User",
-				AvatarUrls:  cloud.AvatarUrls{},
+				AvatarUrls: cloud.AvatarUrls{
+					Two4X24: "https://secure.gravatar.com/avatar/test123",
+				},
 			},
 			expected: "",
 		},
@@ -3676,6 +3695,9 @@ func TestGetAvatarURL(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mw := NewMarkdownWriter("output", nil, nil)
+			if tt.provider != nil {
+				mw.SetAvatarProvider(tt.provider)
+			}
 			got := mw.getAvatarURL(tt.user)
 			if got != tt.expected {
 				t.Errorf("getAvatarURL() = %q, want %q", got, tt.expected)
@@ -3687,6 +3709,7 @@ func TestGetAvatarURL(t *testing.T) {
 // TestGenerateComments_WithAvatar はアバター付きコメント生成のテスト
 func TestGenerateComments_WithAvatar(t *testing.T) {
 	mw := NewMarkdownWriter("output", nil, nil)
+	mw.SetAvatarProvider(fakeAvatarProvider{"acc-john": "https://gravatar.com/avatar/abc123?s=48&d=404"})
 
 	issue := &cloud.Issue{
 		Fields: &cloud.IssueFields{
@@ -3694,6 +3717,7 @@ func TestGenerateComments_WithAvatar(t *testing.T) {
 				Comments: []*cloud.Comment{
 					{
 						Author: &cloud.User{
+							AccountID:   "acc-john",
 							DisplayName: "John Doe",
 							AvatarUrls: cloud.AvatarUrls{
 								Two4X24: "https://secure.gravatar.com/avatar/abc123",
@@ -3714,7 +3738,7 @@ func TestGenerateComments_WithAvatar(t *testing.T) {
 	// Shortcode形式を検証
 	expectedPatterns := []string{
 		`{{< comment `,
-		`icon="https://secure.gravatar.com/avatar/abc123"`,
+		`icon="https://gravatar.com/avatar/abc123?s=48&d=404"`,
 		`name="John Doe"`,
 		`created="2026-01-22 10:00:00"`,
 		`>}}`,
@@ -3732,6 +3756,7 @@ func TestGenerateComments_WithAvatar(t *testing.T) {
 // TestGenerateComments_ReplyComment はコメントが返信である場合のテスト
 func TestGenerateComments_ReplyComment(t *testing.T) {
 	mw := NewMarkdownWriter("output", nil, nil)
+	mw.SetAvatarProvider(fakeAvatarProvider{"acc-jane": "avatars/acc-jane.png"})
 
 	issue := &cloud.Issue{
 		Fields: &cloud.IssueFields{
@@ -3739,6 +3764,7 @@ func TestGenerateComments_ReplyComment(t *testing.T) {
 				Comments: []*cloud.Comment{
 					{
 						Author: &cloud.User{
+							AccountID:   "acc-jane",
 							DisplayName: "Jane Smith",
 							AvatarUrls: cloud.AvatarUrls{
 								Two4X24: "https://avatar.example.com/jane",
@@ -3763,7 +3789,7 @@ func TestGenerateComments_ReplyComment(t *testing.T) {
 	if !strings.Contains(output, `reply="true"`) {
 		t.Error("Expected reply parameter not found")
 	}
-	if !strings.Contains(output, `icon="https://avatar.example.com/jane"`) {
+	if !strings.Contains(output, `icon="avatars/acc-jane.png"`) {
 		t.Error("Expected avatar icon not found")
 	}
 }

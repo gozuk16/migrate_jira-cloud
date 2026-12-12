@@ -32,6 +32,11 @@ func (c *Config) UserMappingCachePath() string {
 	return filepath.Join(c.configDir, "user_mapping.json")
 }
 
+// AvatarCachePath はアバターキャッシュファイルのパスを返す
+func (c *Config) AvatarCachePath() string {
+	return filepath.Join(c.configDir, avatarCacheFileName)
+}
+
 // SearchConfig は検索設定を表す構造体
 type SearchConfig struct {
 	DefaultJQL string `toml:"default_jql"` // デフォルトのJQLクエリ

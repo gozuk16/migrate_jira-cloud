@@ -4,6 +4,19 @@
 
 ## [未リリース]
 
+### 変更
+- コメントのアバターを、Atlassian の URL を直接参照する方式から、次の順で決める方式に変更
+  1. メールアドレスを取得でき、Gravatar に画像があれば（`d=404` で確認）Gravatar の URL を表示する（ダウンロードしない）
+  2. なければ JIRA のアバター画像を `static_dir/avatars/` にダウンロードしてサイトに置く
+  3. ダウンロードできなければ `icon` を書かず、テーマが名前の頭文字を丸に入れて表示する (hugo-theme-issues)
+  - 結果は accountId ごとに `avatar_cache.json` に保存する（メールアドレスは保存しない）。`convert` はキャッシュを使う
+- テーマ（hugo-theme-issues サブモジュール）を更新
+
+### セキュリティ
+- `json_dir` に保存する JSON から `emailAddress` を取り除くよう変更（あわせて、JSON のキーは構造体の順ではなくアルファベット順で出力される）
+- アバターのダウンロードでは、認証情報を JIRA サイト自身への https の要求にだけ付け、リダイレクト先が別のホストや http なら外す
+- JQL 検索のリクエストログ（INFO）に `Authorization` ヘッダー（Basic 認証の API トークン）がそのまま出ていたのを伏せるよう修正
+
 ### 新機能
 - トップページのプロジェクト一覧をプロジェクト名の昇順に表示するよう変更 (hugo-theme-issues)
 - 左右サイドバーの開閉・リサイズ・Cookie保存 (hugo-theme-issues)
