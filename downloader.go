@@ -77,7 +77,8 @@ func (d *Downloader) downloadFile(attachment *cloud.Attachment, targetDir string
 	if err != nil {
 		return "", fmt.Errorf("HTTPリクエストに失敗しました: %w", err)
 	}
-	defer resp.Body.Close()
+	// 読み取り専用。読み取りの失敗は読む側で扱うので、Close の失敗は捨てる
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("ダウンロードに失敗しました。ステータスコード: %d", resp.StatusCode)
@@ -88,12 +89,16 @@ func (d *Downloader) downloadFile(attachment *cloud.Attachment, targetDir string
 	if err != nil {
 		return "", fmt.Errorf("ファイルの作成に失敗しました: %w", err)
 	}
-	defer outFile.Close()
 
-	if _, err := io.Copy(outFile, resp.Body); err != nil {
-		return "", fmt.Errorf("ファイルの書き込みに失敗しました: %w", err)
+	// Close の失敗は書き込みが欠けた可能性があるのでエラーにする
+	_, copyErr := io.Copy(outFile, resp.Body)
+	closeErr := outFile.Close()
+	if copyErr != nil {
+		return "", fmt.Errorf("ファイルの書き込みに失敗しました: %w", copyErr)
 	}
-	outFile.Close()
+	if closeErr != nil {
+		return "", fmt.Errorf("ファイルのクローズに失敗しました: %w", closeErr)
+	}
 
 	// .mdファイルの場合はCP932→UTF-8変換とフロントマター整理を行う
 	if strings.HasSuffix(strings.ToLower(safeFilename), ".md") {

@@ -80,7 +80,8 @@ func (cc *ConfluenceClient) GetPageInfo(pageID string) (*ConfluencePageInfo, err
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	// 読み取り専用。読み取りの失敗は読む側で扱うので、Close の失敗は捨てる
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
@@ -123,7 +124,8 @@ func (cc *ConfluenceClient) GetSpaceInfo(spaceID string) (*ConfluenceSpaceInfo, 
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	// 読み取り専用。読み取りの失敗は読む側で扱うので、Close の失敗は捨てる
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)

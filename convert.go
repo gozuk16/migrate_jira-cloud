@@ -255,14 +255,18 @@ func copyFileIfExists(src, dst string) error {
 		}
 		return err
 	}
-	defer srcFile.Close()
+	// 読み取り専用なので、Close の失敗は捨てる
+	defer func() { _ = srcFile.Close() }()
 
 	dstFile, err := os.Create(dst)
 	if err != nil {
 		return err
 	}
-	defer dstFile.Close()
 
+	// Close の失敗は書き込みが欠けた可能性があるので呼び出し元に返す
 	_, err = io.Copy(dstFile, srcFile)
+	if closeErr := dstFile.Close(); err == nil {
+		err = closeErr
+	}
 	return err
 }

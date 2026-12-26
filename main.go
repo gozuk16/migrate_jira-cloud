@@ -32,7 +32,11 @@ func main() {
 		if err != nil {
 			log.Printf("警告: ログファイルの作成に失敗しました: %v\n", err)
 		} else {
-			defer logFile.Close()
+			defer func() {
+				if err := logFile.Close(); err != nil {
+					fmt.Fprintf(os.Stderr, "警告: ログファイルのクローズに失敗しました: %v\n", err)
+				}
+			}()
 			// Stderrとファイルの両方に出力
 			logWriter = io.MultiWriter(os.Stderr, logFile)
 		}
