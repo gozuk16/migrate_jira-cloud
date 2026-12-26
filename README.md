@@ -57,7 +57,7 @@ go build -o migJira
 
 ```toml
 [jira]
-host = "https://your-domain.atlassian.net"
+url = "https://your-domain.atlassian.net"
 email = "your-email@example.com"
 api_token = "your-api-token"
 
