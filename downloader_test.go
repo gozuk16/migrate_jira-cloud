@@ -116,7 +116,7 @@ func TestDownloadAttachments(t *testing.T) {
 
 					w.WriteHeader(tt.mockServerStatus)
 					if tt.mockServerStatus == http.StatusOK {
-						w.Write([]byte(tt.mockServerResponse))
+						writeBody(t, w, []byte(tt.mockServerResponse))
 					}
 				}))
 				defer server.Close()
@@ -325,7 +325,7 @@ func TestDownloadAttachmentsDirectoryCreation(t *testing.T) {
 	// モックHTTPサーバーの作成
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("test content"))
+		writeBody(t, w, []byte("test content"))
 	}))
 	defer server.Close()
 
@@ -373,7 +373,7 @@ func TestDownloadAttachmentsFileExists(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		serverCalled = true
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("new content"))
+		writeBody(t, w, []byte("new content"))
 	}))
 	defer server.Close()
 
@@ -534,11 +534,14 @@ func TestConvertCP932ToUTF8(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer os.Remove(tmpFile.Name())
+			// 一時ファイルの後始末。失敗してもテスト結果に影響しない
+			defer func() { _ = os.Remove(tmpFile.Name()) }()
 			if _, err := tmpFile.Write(tt.input); err != nil {
 				t.Fatal(err)
 			}
-			tmpFile.Close()
+			if err := tmpFile.Close(); err != nil {
+				t.Fatal(err)
+			}
 
 			if err := convertCP932ToUTF8(tmpFile.Name()); err != nil {
 				t.Fatalf("convertCP932ToUTF8() error = %v", err)

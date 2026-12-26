@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -160,7 +159,7 @@ func TestSearchJQLV3(t *testing.T) {
 				if requestCount < len(tt.mockResponses) {
 					w.Header().Set("Content-Type", "application/json")
 					w.WriteHeader(http.StatusOK)
-					json.NewEncoder(w).Encode(tt.mockResponses[requestCount])
+					encodeJSON(t, w, tt.mockResponses[requestCount])
 					requestCount++
 				} else {
 					w.WriteHeader(http.StatusNotFound)
@@ -239,7 +238,7 @@ func TestSearchJQLV3_HTTPError(t *testing.T) {
 			// モックHTTPサーバーの作成
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(tt.statusCode)
-				w.Write([]byte(`{"errorMessages":["Test error"]}`))
+				writeBody(t, w, []byte(`{"errorMessages":["Test error"]}`))
 			}))
 			defer server.Close()
 
@@ -276,7 +275,7 @@ func TestSearchJQLV3_InvalidJSON(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`invalid json`))
+		writeBody(t, w, []byte(`invalid json`))
 	}))
 	defer server.Close()
 
@@ -404,7 +403,7 @@ func TestGetDevStatusDetails(t *testing.T) {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(tt.mockStatusCode)
 				if tt.mockStatusCode == http.StatusOK {
-					json.NewEncoder(w).Encode(tt.mockResponse)
+					encodeJSON(t, w, tt.mockResponse)
 				}
 			}))
 			defer server.Close()
@@ -469,7 +468,7 @@ func TestGetIssuesByJQL(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(JQLSearchResponse{
+		encodeJSON(t, w, JQLSearchResponse{
 			IsLast: true,
 			Issues: []cloud.Issue{
 				{Key: "TEST-1"},
