@@ -123,7 +123,7 @@ func (mw *MarkdownWriter) WriteIssue(issue *cloud.Issue, attachmentFiles []strin
 	// 課題別の出力ディレクトリの作成（Hugo Leaf Bundle形式）
 	issueDir := filepath.Join(mw.outputDir, projectKey, issue.Key)
 	if err := os.MkdirAll(issueDir, 0755); err != nil {
-		return fmt.Errorf("Markdown出力ディレクトリの作成に失敗しました: %w", err)
+		return fmt.Errorf("課題のMarkdown出力ディレクトリの作成に失敗しました: %w", err)
 	}
 
 	// Markdownコンテンツの生成
@@ -134,7 +134,7 @@ func (mw *MarkdownWriter) WriteIssue(issue *cloud.Issue, attachmentFiles []strin
 
 	// ファイルの書き込み
 	if err := os.WriteFile(outputPath, []byte(content), 0644); err != nil {
-		return fmt.Errorf("Markdownファイルの書き込みに失敗しました: %w", err)
+		return fmt.Errorf("課題のMarkdownファイルの書き込みに失敗しました: %w", err)
 	}
 
 	return nil
@@ -153,14 +153,14 @@ func (mw *MarkdownWriter) WriteProjectIndex(project *cloud.Project) error {
 	// Front Matter
 	sb.WriteString("+++\n")
 	projectIcon := "📦"
-	sb.WriteString(fmt.Sprintf("title = \"%s%s\"\n", projectIcon, escapeTOMLString(project.Name)))
-	sb.WriteString(fmt.Sprintf("project_key = \"%s\"\n", project.Key))
-	sb.WriteString(fmt.Sprintf("project_name = \"%s\"\n", escapeTOMLString(project.Name)))
+	fmt.Fprintf(&sb, "title = \"%s%s\"\n", projectIcon, escapeTOMLString(project.Name))
+	fmt.Fprintf(&sb, "project_key = \"%s\"\n", project.Key)
+	fmt.Fprintf(&sb, "project_name = \"%s\"\n", escapeTOMLString(project.Name))
 	sb.WriteString("type = \"project\"\n")
 	sb.WriteString("+++\n\n")
 
 	// 本文
-	sb.WriteString(fmt.Sprintf("# %s\n\n", project.Name))
+	fmt.Fprintf(&sb, "# %s\n\n", project.Name)
 	if project.Description != "" {
 		sb.WriteString(project.Description)
 		sb.WriteString("\n\n")

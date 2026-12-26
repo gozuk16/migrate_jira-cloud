@@ -290,7 +290,7 @@ func fetchIssue(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if err := mdWriter.WriteIssue(issue, attachmentFiles, fieldNameCache, devStatus, parentInfo, childIssues, remoteLinks); err != nil {
-		return fmt.Errorf("Markdownファイルの出力に失敗しました: %w", err)
+		return fmt.Errorf("課題のMarkdownファイルの出力に失敗しました: %w", err)
 	}
 
 	fmt.Printf("Markdownファイルを出力しました: %s/%s/%s/index.md\n", config.Output.MarkdownDir, projectKey, issue.Key)
