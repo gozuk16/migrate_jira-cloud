@@ -57,7 +57,7 @@ go build -o migJira
 
 ```toml
 [jira]
-host = "https://your-domain.atlassian.net"
+url = "https://your-domain.atlassian.net"
 email = "your-email@example.com"
 api_token = "your-api-token"
 
@@ -73,6 +73,8 @@ hidden_custom_fields = ["customfield_10015", "customfield_10019"]
 enabled = false
 application_type = "github"  # or "bitbucket", "stash"
 ```
+
+課題の取得がすべて 404 になる場合は、認証の失敗を疑ってください。JIRA は認証に失敗したリクエストを匿名として扱うため、課題の取得は 401 ではなく 404 に見えます。同じ認証情報で `GET /rest/api/3/myself` を呼んで 401 なら認証の失敗なので、`email` を確認し、`api_token` を作り直してください。
 
 ## 使用方法
 
