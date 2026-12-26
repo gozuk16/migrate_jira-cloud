@@ -32,7 +32,11 @@ func main() {
 		if err != nil {
 			log.Printf("警告: ログファイルの作成に失敗しました: %v\n", err)
 		} else {
-			defer logFile.Close()
+			defer func() {
+				if err := logFile.Close(); err != nil {
+					fmt.Fprintf(os.Stderr, "警告: ログファイルのクローズに失敗しました: %v\n", err)
+				}
+			}()
 			// Stderrとファイルの両方に出力
 			logWriter = io.MultiWriter(os.Stderr, logFile)
 		}
@@ -286,7 +290,7 @@ func fetchIssue(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if err := mdWriter.WriteIssue(issue, attachmentFiles, fieldNameCache, devStatus, parentInfo, childIssues, remoteLinks); err != nil {
-		return fmt.Errorf("Markdownファイルの出力に失敗しました: %w", err)
+		return fmt.Errorf("課題のMarkdownファイルの出力に失敗しました: %w", err)
 	}
 
 	fmt.Printf("Markdownファイルを出力しました: %s/%s/%s/index.md\n", config.Output.MarkdownDir, projectKey, issue.Key)

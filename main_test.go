@@ -155,20 +155,21 @@ func TestResolveConfluenceSpaces_APIError(t *testing.T) {
 	callCount := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		callCount++
-		if r.URL.Path == "/wiki/api/v2/pages/11111" {
+		switch r.URL.Path {
+		case "/wiki/api/v2/pages/11111":
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(ConfluencePageInfo{
+			encodeJSON(t, w, ConfluencePageInfo{
 				ID:      "11111",
 				SpaceID: "SP1",
 			})
-		} else if r.URL.Path == "/wiki/api/v2/spaces/SP1" {
+		case "/wiki/api/v2/spaces/SP1":
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(ConfluenceSpaceInfo{
+			encodeJSON(t, w, ConfluenceSpaceInfo{
 				ID:   "SP1",
 				Key:  "SP1",
 				Name: "成功スペース",
 			})
-		} else {
+		default:
 			// 2つ目のページはAPIエラー
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 		}
@@ -319,13 +320,15 @@ func TestConvertFromJSON_ConcurrentMarkdownGeneration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("入力ディレクトリの作成に失敗: %v", err)
 	}
-	defer os.RemoveAll(inputDir)
+	// 一時ファイルの後始末。失敗してもテスト結果に影響しない
+	defer func() { _ = os.RemoveAll(inputDir) }()
 
 	outputDir, err := os.MkdirTemp("", "convert_output_test")
 	if err != nil {
 		t.Fatalf("出力ディレクトリの作成に失敗: %v", err)
 	}
-	defer os.RemoveAll(outputDir)
+	// 一時ファイルの後始末。失敗してもテスト結果に影響しない
+	defer func() { _ = os.RemoveAll(outputDir) }()
 
 	// 複数のJSONファイルを作成
 	const issueCount = 20
@@ -428,7 +431,8 @@ func TestConvertFromJSON_IndependentMdWriter(t *testing.T) {
 	if err != nil {
 		t.Fatalf("出力ディレクトリの作成に失敗: %v", err)
 	}
-	defer os.RemoveAll(outputDir)
+	// 一時ファイルの後始末。失敗してもテスト結果に影響しない
+	defer func() { _ = os.RemoveAll(outputDir) }()
 	config.Output.MarkdownDir = outputDir
 
 	const goroutines = 20

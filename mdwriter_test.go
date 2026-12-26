@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -4165,7 +4164,7 @@ func TestGenerateConfluenceLinks_FallsBackToClientWhenNoCachedSpace(t *testing.T
 		pageID := r.URL.Path[len("/wiki/api/v2/pages/"):]
 		if pageID == "33333" {
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(ConfluencePageInfo{
+			encodeJSON(t, w, ConfluencePageInfo{
 				ID:      "33333",
 				SpaceID: "SP3",
 				Title:   "テストページ",
@@ -4178,7 +4177,7 @@ func TestGenerateConfluenceLinks_FallsBackToClientWhenNoCachedSpace(t *testing.T
 		spaceID := r.URL.Path[len("/wiki/api/v2/spaces/"):]
 		if spaceID == "SP3" {
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(ConfluenceSpaceInfo{
+			encodeJSON(t, w, ConfluenceSpaceInfo{
 				ID:   "SP3",
 				Key:  "SP3",
 				Name: "フォールバックスペース",
@@ -4278,12 +4277,12 @@ func TestGenerateConfluenceLinks_CachedSpaceTakesPriorityOverClient(t *testing.T
 		apiCallCount++
 		w.Header().Set("Content-Type", "application/json")
 		if strings.Contains(r.URL.Path, "/pages/") {
-			json.NewEncoder(w).Encode(ConfluencePageInfo{
+			encodeJSON(t, w, ConfluencePageInfo{
 				ID:      "55555",
 				SpaceID: "SP5",
 			})
 		} else {
-			json.NewEncoder(w).Encode(ConfluenceSpaceInfo{
+			encodeJSON(t, w, ConfluenceSpaceInfo{
 				ID:   "SP5",
 				Key:  "SP5",
 				Name: "APIスペース（これは表示されてはいけない）",

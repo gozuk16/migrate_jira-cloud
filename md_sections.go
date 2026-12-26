@@ -31,18 +31,18 @@ func getIssueTypeIcon(issueType string) string {
 // generateFrontMatter はHugoのフロントマター（TOML形式）を生成する
 func (mw *MarkdownWriter) generateFrontMatter(sb *strings.Builder, issue *cloud.Issue, parentInfo *ParentIssueInfo) {
 	sb.WriteString("+++\n")
-	sb.WriteString(fmt.Sprintf("title = \"%s\"\n", escapeTOMLString(issue.Fields.Summary)))
-	sb.WriteString(fmt.Sprintf("date = %s\n", mw.formatTimeISO8601(issue.Fields.Created)))
-	sb.WriteString(fmt.Sprintf("lastmod = %s\n", mw.formatTimeISO8601(issue.Fields.Updated)))
-	sb.WriteString(fmt.Sprintf("project = \"%s\"\n", issue.Fields.Project.Key))
-	sb.WriteString(fmt.Sprintf("issue_key = \"%s\"\n", issue.Key))
-	sb.WriteString(fmt.Sprintf("type = \"page\"\n"))
-	sb.WriteString(fmt.Sprintf("issue_type = \"%s\"\n", escapeTOMLString(issue.Fields.Type.Name)))
+	fmt.Fprintf(sb, "title = \"%s\"\n", escapeTOMLString(issue.Fields.Summary))
+	fmt.Fprintf(sb, "date = %s\n", mw.formatTimeISO8601(issue.Fields.Created))
+	fmt.Fprintf(sb, "lastmod = %s\n", mw.formatTimeISO8601(issue.Fields.Updated))
+	fmt.Fprintf(sb, "project = \"%s\"\n", issue.Fields.Project.Key)
+	fmt.Fprintf(sb, "issue_key = \"%s\"\n", issue.Key)
+	sb.WriteString("type = \"page\"\n")
+	fmt.Fprintf(sb, "issue_type = \"%s\"\n", escapeTOMLString(issue.Fields.Type.Name))
 
 	// 親課題情報を追加
 	if parentInfo != nil && parentInfo.Key != "" {
-		sb.WriteString(fmt.Sprintf("parent = \"%s\"\n", parentInfo.Key))
-		sb.WriteString(fmt.Sprintf("parent_issue_type = \"%s\"\n", escapeTOMLString(parentInfo.Type)))
+		fmt.Fprintf(sb, "parent = \"%s\"\n", parentInfo.Key)
+		fmt.Fprintf(sb, "parent_issue_type = \"%s\"\n", escapeTOMLString(parentInfo.Type))
 	}
 
 	// rank を追加（設定されたRankフィールドIDから取得）
@@ -50,7 +50,7 @@ func (mw *MarkdownWriter) generateFrontMatter(sb *strings.Builder, issue *cloud.
 	if rank, exists := customFields[mw.config.Display.RankFieldId]; exists && !IsCustomFieldEmpty(rank) {
 		rankValue := FormatCustomFieldValue(rank)
 		if rankValue != "" {
-			sb.WriteString(fmt.Sprintf("rank = \"%s\"\n", escapeTOMLString(rankValue)))
+			fmt.Fprintf(sb, "rank = \"%s\"\n", escapeTOMLString(rankValue))
 		}
 	}
 
@@ -60,35 +60,35 @@ func (mw *MarkdownWriter) generateFrontMatter(sb *strings.Builder, issue *cloud.
 		for i, label := range issue.Fields.Labels {
 			tags[i] = fmt.Sprintf("\"%s\"", escapeTOMLString(label))
 		}
-		sb.WriteString(fmt.Sprintf("tags = [%s]\n", strings.Join(tags, ", ")))
+		fmt.Fprintf(sb, "tags = [%s]\n", strings.Join(tags, ", "))
 	}
 
 	// ステータス、担当者
-	sb.WriteString(fmt.Sprintf("status =  \"%s\"\n", issue.Fields.Status.Name))
-	sb.WriteString(fmt.Sprintf("assignee = \"%s\"\n", mw.getUser(issue.Fields.Assignee)))
+	fmt.Fprintf(sb, "status =  \"%s\"\n", issue.Fields.Status.Name)
+	fmt.Fprintf(sb, "assignee = \"%s\"\n", mw.getUser(issue.Fields.Assignee))
 	// Start date（設定から取得）
 	if startDate, exists := customFields[mw.config.Display.StartDateFieldId]; exists && !IsCustomFieldEmpty(startDate) {
 		fieldValue := FormatCustomFieldValue(startDate)
 		if fieldValue != "" {
-			sb.WriteString(fmt.Sprintf("startdate = \"%s\"\n", fieldValue))
+			fmt.Fprintf(sb, "startdate = \"%s\"\n", fieldValue)
 		}
 	}
 	// 期限
 	duedate := time.Time(issue.Fields.Duedate)
 	if !duedate.IsZero() {
-		sb.WriteString(fmt.Sprintf("duedate = \"%s\"\n", duedate.Format(dateFormatDate)))
+		fmt.Fprintf(sb, "duedate = \"%s\"\n", duedate.Format(dateFormatDate))
 	}
 
 	// Σ時間情報（サブタスク含む集計値）
 	if aggTime := extractAggregateTimeFields(issue); aggTime != nil {
 		if aggTime.AggregateTimeOriginalEstimate > 0 {
-			sb.WriteString(fmt.Sprintf("aggregate_time_original_estimate = \"%s\"\n", mw.formatTimeSeconds(aggTime.AggregateTimeOriginalEstimate)))
+			fmt.Fprintf(sb, "aggregate_time_original_estimate = \"%s\"\n", mw.formatTimeSeconds(aggTime.AggregateTimeOriginalEstimate))
 		}
 		if aggTime.AggregateTimeEstimate > 0 {
-			sb.WriteString(fmt.Sprintf("aggregate_time_estimate = \"%s\"\n", mw.formatTimeSeconds(aggTime.AggregateTimeEstimate)))
+			fmt.Fprintf(sb, "aggregate_time_estimate = \"%s\"\n", mw.formatTimeSeconds(aggTime.AggregateTimeEstimate))
 		}
 		if aggTime.AggregateTimeSpent > 0 {
-			sb.WriteString(fmt.Sprintf("aggregate_time_spent = \"%s\"\n", mw.formatTimeSeconds(aggTime.AggregateTimeSpent)))
+			fmt.Fprintf(sb, "aggregate_time_spent = \"%s\"\n", mw.formatTimeSeconds(aggTime.AggregateTimeSpent))
 		}
 	}
 
@@ -98,7 +98,7 @@ func (mw *MarkdownWriter) generateFrontMatter(sb *strings.Builder, issue *cloud.
 		for i, v := range issue.Fields.FixVersions {
 			versions[i] = fmt.Sprintf("\"%s\"", escapeTOMLString(v.Name))
 		}
-		sb.WriteString(fmt.Sprintf("fix_versions = [%s]\n", strings.Join(versions, ", ")))
+		fmt.Fprintf(sb, "fix_versions = [%s]\n", strings.Join(versions, ", "))
 	}
 
 	// 影響バージョン（Affected Versions）
@@ -107,7 +107,7 @@ func (mw *MarkdownWriter) generateFrontMatter(sb *strings.Builder, issue *cloud.
 		for i, v := range issue.Fields.AffectsVersions {
 			versions[i] = fmt.Sprintf("\"%s\"", escapeTOMLString(v.Name))
 		}
-		sb.WriteString(fmt.Sprintf("affected_versions = [%s]\n", strings.Join(versions, ", ")))
+		fmt.Fprintf(sb, "affected_versions = [%s]\n", strings.Join(versions, ", "))
 	}
 
 	sb.WriteString("+++\n\n")
@@ -137,11 +137,11 @@ func (mw *MarkdownWriter) generateTitle(sb *strings.Builder, issue *cloud.Issue,
 	if parentInfo != nil && parentInfo.Key != "" {
 		parentIcon := getIssueTypeIcon(parentInfo.Type)
 		parentLink := fmt.Sprintf("[%s %s](../%s/)", parentIcon, parentInfo.Key, strings.ToLower(parentInfo.Key))
-		sb.WriteString(fmt.Sprintf("%s / %s / %s\n{.breadcrumbs}\n\n", projectLink, parentLink, issueLink))
+		fmt.Fprintf(sb, "%s / %s / %s\n{.breadcrumbs}\n\n", projectLink, parentLink, issueLink)
 	} else {
-		sb.WriteString(fmt.Sprintf("%s / %s\n{.breadcrumbs}\n\n", projectLink, issueLink))
+		fmt.Fprintf(sb, "%s / %s\n{.breadcrumbs}\n\n", projectLink, issueLink)
 	}
-	sb.WriteString(fmt.Sprintf("# %s\n\n", issue.Fields.Summary))
+	fmt.Fprintf(sb, "# %s\n\n", issue.Fields.Summary)
 }
 
 // generateBasicInfo は基本情報セクションを生成する
@@ -149,14 +149,14 @@ func (mw *MarkdownWriter) generateBasicInfo(sb *strings.Builder, issue *cloud.Is
 	sb.WriteString("## 基本情報\n\n")
 	sb.WriteString("| 項目 | 値 |\n")
 	sb.WriteString("|---|---|\n")
-	sb.WriteString(fmt.Sprintf("| 課題キー | %s |\n", issue.Key))
-	sb.WriteString(fmt.Sprintf("| 課題タイプ | %s |\n", issue.Fields.Type.Name))
-	sb.WriteString(fmt.Sprintf("| ステータス | %s |\n", issue.Fields.Status.Name))
-	sb.WriteString(fmt.Sprintf("| 優先度 | %s |\n", mw.getFieldString(issue.Fields.Priority)))
-	sb.WriteString(fmt.Sprintf("| 担当者 | %s |\n", mw.getUser(issue.Fields.Assignee)))
-	sb.WriteString(fmt.Sprintf("| 報告者 | %s |\n", mw.getUser(issue.Fields.Reporter)))
-	sb.WriteString(fmt.Sprintf("| 作成日 | %s |\n", mw.formatTime(issue.Fields.Created)))
-	sb.WriteString(fmt.Sprintf("| 更新日 | %s |\n", mw.formatTime(issue.Fields.Updated)))
+	fmt.Fprintf(sb, "| 課題キー | %s |\n", issue.Key)
+	fmt.Fprintf(sb, "| 課題タイプ | %s |\n", issue.Fields.Type.Name)
+	fmt.Fprintf(sb, "| ステータス | %s |\n", issue.Fields.Status.Name)
+	fmt.Fprintf(sb, "| 優先度 | %s |\n", mw.getFieldString(issue.Fields.Priority))
+	fmt.Fprintf(sb, "| 担当者 | %s |\n", mw.getUser(issue.Fields.Assignee))
+	fmt.Fprintf(sb, "| 報告者 | %s |\n", mw.getUser(issue.Fields.Reporter))
+	fmt.Fprintf(sb, "| 作成日 | %s |\n", mw.formatTime(issue.Fields.Created))
+	fmt.Fprintf(sb, "| 更新日 | %s |\n", mw.formatTime(issue.Fields.Updated))
 
 	// Start date（カスタムフィールド）をここに表示
 	customFields := GetAllCustomFields(issue)
@@ -164,14 +164,14 @@ func (mw *MarkdownWriter) generateBasicInfo(sb *strings.Builder, issue *cloud.Is
 		fieldName := fieldNameCache.GetFieldName(mw.config.Display.StartDateFieldId)
 		fieldValue := FormatCustomFieldValue(startDate)
 		if fieldValue != "" {
-			sb.WriteString(fmt.Sprintf("| %s | %s |\n", fieldName, fieldValue))
+			fmt.Fprintf(sb, "| %s | %s |\n", fieldName, fieldValue)
 		}
 	}
 
 	// 期限が設定されている場合のみ出力
 	duedate := time.Time(issue.Fields.Duedate)
 	if !duedate.IsZero() {
-		sb.WriteString(fmt.Sprintf("| 期限 | %s |\n", duedate.Format(dateFormatDate)))
+		fmt.Fprintf(sb, "| 期限 | %s |\n", duedate.Format(dateFormatDate))
 	}
 
 	// 修正バージョンが設定されている場合のみ出力
@@ -180,7 +180,7 @@ func (mw *MarkdownWriter) generateBasicInfo(sb *strings.Builder, issue *cloud.Is
 		for i, v := range issue.Fields.FixVersions {
 			versions[i] = v.Name
 		}
-		sb.WriteString(fmt.Sprintf("| 修正バージョン | %s |\n", strings.Join(versions, ", ")))
+		fmt.Fprintf(sb, "| 修正バージョン | %s |\n", strings.Join(versions, ", "))
 	}
 
 	// 影響バージョンが設定されている場合のみ出力
@@ -189,12 +189,12 @@ func (mw *MarkdownWriter) generateBasicInfo(sb *strings.Builder, issue *cloud.Is
 		for i, v := range issue.Fields.AffectsVersions {
 			versions[i] = v.Name
 		}
-		sb.WriteString(fmt.Sprintf("| 影響バージョン | %s |\n", strings.Join(versions, ", ")))
+		fmt.Fprintf(sb, "| 影響バージョン | %s |\n", strings.Join(versions, ", "))
 	}
 
 	// 親課題が設定されている場合のみ出力
 	if issue.Fields.Parent != nil && issue.Fields.Parent.Key != "" {
-		sb.WriteString(fmt.Sprintf("| 親課題 | [%s](../%s/) |\n", issue.Fields.Parent.Key, strings.ToLower(issue.Fields.Parent.Key)))
+		fmt.Fprintf(sb, "| 親課題 | [%s](../%s/) |\n", issue.Fields.Parent.Key, strings.ToLower(issue.Fields.Parent.Key))
 	}
 
 	// 時間管理情報（値がある場合のみ出力）
@@ -203,15 +203,15 @@ func (mw *MarkdownWriter) generateBasicInfo(sb *strings.Builder, issue *cloud.Is
 
 		if tt.OriginalEstimateSeconds > 0 {
 			timeStr := mw.formatTimeSeconds(tt.OriginalEstimateSeconds)
-			sb.WriteString(fmt.Sprintf("| 初期見積り | %s |\n", timeStr))
+			fmt.Fprintf(sb, "| 初期見積り | %s |\n", timeStr)
 		}
 		if tt.RemainingEstimateSeconds > 0 {
 			timeStr := mw.formatTimeSeconds(tt.RemainingEstimateSeconds)
-			sb.WriteString(fmt.Sprintf("| 残り時間 | %s |\n", timeStr))
+			fmt.Fprintf(sb, "| 残り時間 | %s |\n", timeStr)
 		}
 		if tt.TimeSpentSeconds > 0 {
 			timeStr := mw.formatTimeSeconds(tt.TimeSpentSeconds)
-			sb.WriteString(fmt.Sprintf("| 作業時間 | %s |\n", timeStr))
+			fmt.Fprintf(sb, "| 作業時間 | %s |\n", timeStr)
 		}
 	}
 
@@ -219,20 +219,20 @@ func (mw *MarkdownWriter) generateBasicInfo(sb *strings.Builder, issue *cloud.Is
 	if aggTime := extractAggregateTimeFields(issue); aggTime != nil {
 		if aggTime.AggregateTimeOriginalEstimate > 0 {
 			timeStr := mw.formatTimeSeconds(aggTime.AggregateTimeOriginalEstimate)
-			sb.WriteString(fmt.Sprintf("| Σ初期見積り | %s |\n", timeStr))
+			fmt.Fprintf(sb, "| Σ初期見積り | %s |\n", timeStr)
 		}
 		if aggTime.AggregateTimeEstimate > 0 {
 			timeStr := mw.formatTimeSeconds(aggTime.AggregateTimeEstimate)
-			sb.WriteString(fmt.Sprintf("| Σ残り時間 | %s |\n", timeStr))
+			fmt.Fprintf(sb, "| Σ残り時間 | %s |\n", timeStr)
 		}
 		if aggTime.AggregateTimeSpent > 0 {
 			timeStr := mw.formatTimeSeconds(aggTime.AggregateTimeSpent)
-			sb.WriteString(fmt.Sprintf("| Σ作業時間 | %s |\n", timeStr))
+			fmt.Fprintf(sb, "| Σ作業時間 | %s |\n", timeStr)
 		}
 	}
 
 	if issue.Fields.Resolution != nil {
-		sb.WriteString(fmt.Sprintf("| 解決状況 | %s |\n", issue.Fields.Resolution.Name))
+		fmt.Fprintf(sb, "| 解決状況 | %s |\n", issue.Fields.Resolution.Name)
 	}
 
 	// カスタムフィールド（Start dateとRankを除外、値があるもののみ表示）
@@ -265,7 +265,7 @@ func (mw *MarkdownWriter) generateBasicInfo(sb *strings.Builder, issue *cloud.Is
 			}
 
 			fieldValue = mw.applyURLReplacements(fieldValue)
-			sb.WriteString(fmt.Sprintf("| %s | %s |\n", fieldName, fieldValue))
+			fmt.Fprintf(sb, "| %s | %s |\n", fieldName, fieldValue)
 		}
 	}
 
@@ -284,14 +284,14 @@ func (mw *MarkdownWriter) generateDevelopmentInfo(sb *strings.Builder, devStatus
 				sb.WriteString("### ブランチ\n\n")
 				repoOrder, repoMap := groupBranchesByRepo(detail.Branches)
 				for _, repoName := range repoOrder {
-					sb.WriteString(fmt.Sprintf("- %s\n", repoName))
+					fmt.Fprintf(sb, "- %s\n", repoName)
 					for _, branch := range repoMap[repoName] {
-						sb.WriteString(fmt.Sprintf("    - [`%s`](%s)\n", branch.Name, branch.URL))
+						fmt.Fprintf(sb, "    - [`%s`](%s)\n", branch.Name, branch.URL)
 						if branch.LastCommit != nil && branch.LastCommit.DisplayID != "" {
-							sb.WriteString(fmt.Sprintf("        - [`%s`](%s)",
-								branch.LastCommit.DisplayID, branch.LastCommit.URL))
+							fmt.Fprintf(sb, "        - [`%s`](%s)",
+								branch.LastCommit.DisplayID, branch.LastCommit.URL)
 							if formatted := mw.formatRFC3339(branch.LastCommit.Timestamp); formatted != "" {
-								sb.WriteString(fmt.Sprintf(" %s", formatted))
+								fmt.Fprintf(sb, " %s", formatted)
 							}
 							sb.WriteString("\n")
 						}
@@ -305,22 +305,22 @@ func (mw *MarkdownWriter) generateDevelopmentInfo(sb *strings.Builder, devStatus
 				sb.WriteString("### コミット\n\n")
 				repoOrder, repoMap := groupCommitsByRepo(detail.Commits)
 				for _, repoName := range repoOrder {
-					sb.WriteString(fmt.Sprintf("- %s\n", repoName))
+					fmt.Fprintf(sb, "- %s\n", repoName)
 					for _, commit := range repoMap[repoName] {
-						sb.WriteString(fmt.Sprintf("    - [`%s`](%s)", commit.DisplayID, commit.URL))
+						fmt.Fprintf(sb, "    - [`%s`](%s)", commit.DisplayID, commit.URL)
 						if formatted := mw.formatRFC3339(commit.Timestamp); formatted != "" {
-							sb.WriteString(fmt.Sprintf(" %s", formatted))
+							fmt.Fprintf(sb, " %s", formatted)
 						}
 						sb.WriteString("\n")
 						if commit.Message != "" {
 							firstLine := strings.SplitN(commit.Message, "\n", 2)[0]
 							firstLine = strings.TrimSpace(firstLine)
 							if firstLine != "" {
-								sb.WriteString(fmt.Sprintf("        - %s\n", firstLine))
+								fmt.Fprintf(sb, "        - %s\n", firstLine)
 							}
 						}
 						if commit.Author != "" {
-							sb.WriteString(fmt.Sprintf("        - 作成者: %s\n", commit.Author))
+							fmt.Fprintf(sb, "        - 作成者: %s\n", commit.Author)
 						}
 					}
 				}
@@ -332,16 +332,16 @@ func (mw *MarkdownWriter) generateDevelopmentInfo(sb *strings.Builder, devStatus
 				sb.WriteString("### プルリクエスト\n\n")
 				repoOrder, repoMap := groupPRsByRepo(detail.PullRequests)
 				for _, repoName := range repoOrder {
-					sb.WriteString(fmt.Sprintf("- %s\n", repoName))
+					fmt.Fprintf(sb, "- %s\n", repoName)
 					for _, pr := range repoMap[repoName] {
-						sb.WriteString(fmt.Sprintf("    - [%s](%s) `%s`", pr.Name, pr.URL, pr.Status))
+						fmt.Fprintf(sb, "    - [%s](%s) `%s`", pr.Name, pr.URL, pr.Status)
 						if formatted := mw.formatRFC3339(pr.LastUpdate); formatted != "" {
-							sb.WriteString(fmt.Sprintf(" %s", formatted))
+							fmt.Fprintf(sb, " %s", formatted)
 						}
 						sb.WriteString("\n")
-						sb.WriteString(fmt.Sprintf("        - `%s` → `%s`\n", pr.Source.Branch, pr.Destination.Branch))
+						fmt.Fprintf(sb, "        - `%s` → `%s`\n", pr.Source.Branch, pr.Destination.Branch)
 						if pr.Author.Name != "" {
-							sb.WriteString(fmt.Sprintf("        - 作成者: %s\n", pr.Author.Name))
+							fmt.Fprintf(sb, "        - 作成者: %s\n", pr.Author.Name)
 						}
 					}
 				}
@@ -433,18 +433,18 @@ func (mw *MarkdownWriter) generateComments(sb *strings.Builder, issue *cloud.Iss
 
 			// iconパラメータ（URLが存在する場合のみ）
 			if avatarURL != "" {
-				sb.WriteString(fmt.Sprintf(`icon="%s" `, avatarURL))
+				fmt.Fprintf(sb, `icon="%s" `, avatarURL)
 			}
 
 			// nameパラメータ（返信の場合は↩️を含める）
 			if isReply {
-				sb.WriteString(fmt.Sprintf(`name="↩️ %s" `, authorName))
+				fmt.Fprintf(sb, `name="↩️ %s" `, authorName)
 			} else {
-				sb.WriteString(fmt.Sprintf(`name="%s" `, authorName))
+				fmt.Fprintf(sb, `name="%s" `, authorName)
 			}
 
 			// createdパラメータ
-			sb.WriteString(fmt.Sprintf(`created="%s" `, dateStr))
+			fmt.Fprintf(sb, `created="%s" `, dateStr)
 
 			// replyパラメータ（返信の場合のみ）
 			if isReply {
@@ -479,9 +479,9 @@ func (mw *MarkdownWriter) generateSubtasks(sb *strings.Builder, issue *cloud.Iss
 	if len(issue.Fields.Subtasks) > 0 {
 		sb.WriteString("## サブタスク\n\n")
 		for _, subtask := range issue.Fields.Subtasks {
-			sb.WriteString(fmt.Sprintf("- **[%s](../%s/)**: %s", subtask.Key, strings.ToLower(subtask.Key), subtask.Fields.Summary))
+			fmt.Fprintf(sb, "- **[%s](../%s/)**: %s", subtask.Key, strings.ToLower(subtask.Key), subtask.Fields.Summary)
 			if subtask.Fields.Status != nil {
-				sb.WriteString(fmt.Sprintf(" [%s]", subtask.Fields.Status.Name))
+				fmt.Fprintf(sb, " [%s]", subtask.Fields.Status.Name)
 			}
 			sb.WriteString("\n")
 		}
@@ -495,9 +495,9 @@ func (mw *MarkdownWriter) generateChildIssues(sb *strings.Builder, childIssues [
 		sb.WriteString("## 子作業項目\n\n")
 		for _, child := range childIssues {
 			icon := getIssueTypeIcon(child.Type)
-			sb.WriteString(fmt.Sprintf("- %s **[%s](../%s/)**: %s", icon, child.Key, strings.ToLower(child.Key), child.Summary))
+			fmt.Fprintf(sb, "- %s **[%s](../%s/)**: %s", icon, child.Key, strings.ToLower(child.Key), child.Summary)
 			if child.Status != "" {
-				sb.WriteString(fmt.Sprintf(" [%s]", child.Status))
+				fmt.Fprintf(sb, " [%s]", child.Status)
 			}
 			sb.WriteString("\n")
 		}
@@ -551,13 +551,13 @@ func (mw *MarkdownWriter) generateConfluenceLinks(sb *strings.Builder, remoteLin
 			// タイトルがある場合
 			if title != "" {
 				if spaceName != "" {
-					sb.WriteString(fmt.Sprintf("- [%s / %s](%s)\n", spaceName, title, link.Object.URL))
+					fmt.Fprintf(sb, "- [%s / %s](%s)\n", spaceName, title, link.Object.URL)
 				} else {
-					sb.WriteString(fmt.Sprintf("- [%s](%s)\n", title, link.Object.URL))
+					fmt.Fprintf(sb, "- [%s](%s)\n", title, link.Object.URL)
 				}
 			} else {
 				// タイトルがない場合はURLをリンク形式で表示
-				sb.WriteString(fmt.Sprintf("- [%s](%s)\n", link.Object.URL, link.Object.URL))
+				fmt.Fprintf(sb, "- [%s](%s)\n", link.Object.URL, link.Object.URL)
 			}
 		}
 	}
@@ -570,11 +570,11 @@ func (mw *MarkdownWriter) generateIssueLinks(sb *strings.Builder, issue *cloud.I
 		sb.WriteString("## 関連リンク\n\n")
 		for _, link := range issue.Fields.IssueLinks {
 			if link.OutwardIssue != nil {
-				sb.WriteString(fmt.Sprintf("- **%s**: [%s](../%s/)", link.Type.Outward, link.OutwardIssue.Key, strings.ToLower(link.OutwardIssue.Key)))
+				fmt.Fprintf(sb, "- **%s**: [%s](../%s/)", link.Type.Outward, link.OutwardIssue.Key, strings.ToLower(link.OutwardIssue.Key))
 				if link.OutwardIssue.Fields != nil {
-					sb.WriteString(fmt.Sprintf(" - %s", link.OutwardIssue.Fields.Summary))
+					fmt.Fprintf(sb, " - %s", link.OutwardIssue.Fields.Summary)
 					if link.OutwardIssue.Fields.Status != nil {
-						sb.WriteString(fmt.Sprintf(" [%s]", link.OutwardIssue.Fields.Status.Name))
+						fmt.Fprintf(sb, " [%s]", link.OutwardIssue.Fields.Status.Name)
 					}
 				}
 				sb.WriteString("\n")
@@ -582,11 +582,11 @@ func (mw *MarkdownWriter) generateIssueLinks(sb *strings.Builder, issue *cloud.I
 
 			// Inward issue（他の課題がこの課題に対して持つ関連）
 			if link.InwardIssue != nil {
-				sb.WriteString(fmt.Sprintf("- **%s**: [%s](../%s/)", link.Type.Inward, link.InwardIssue.Key, strings.ToLower(link.InwardIssue.Key)))
+				fmt.Fprintf(sb, "- **%s**: [%s](../%s/)", link.Type.Inward, link.InwardIssue.Key, strings.ToLower(link.InwardIssue.Key))
 				if link.InwardIssue.Fields != nil {
-					sb.WriteString(fmt.Sprintf(" - %s", link.InwardIssue.Fields.Summary))
+					fmt.Fprintf(sb, " - %s", link.InwardIssue.Fields.Summary)
 					if link.InwardIssue.Fields.Status != nil {
-						sb.WriteString(fmt.Sprintf(" [%s]", link.InwardIssue.Fields.Status.Name))
+						fmt.Fprintf(sb, " [%s]", link.InwardIssue.Fields.Status.Name)
 					}
 				}
 				sb.WriteString("\n")
@@ -626,7 +626,7 @@ func (mw *MarkdownWriter) generateAttachments(sb *strings.Builder, attachmentFil
 			encodedFilename := url.PathEscape(filename)
 			icon := getAttachmentIcon(filename)
 			// 同じディレクトリ内の相対パスで添付ファイルを参照
-			sb.WriteString(fmt.Sprintf("- %s [%s](%s)\n", icon, filename, encodedFilename))
+			fmt.Fprintf(sb, "- %s [%s](%s)\n", icon, filename, encodedFilename)
 		}
 		sb.WriteString("\n")
 	}
@@ -637,13 +637,13 @@ func (mw *MarkdownWriter) generateChangeHistory(sb *strings.Builder, issue *clou
 	if issue.Changelog != nil && len(issue.Changelog.Histories) > 0 {
 		sb.WriteString("## 変更履歴\n\n")
 		for i, history := range issue.Changelog.Histories {
-			sb.WriteString(fmt.Sprintf("### 変更 %d\n\n", i+1))
-			sb.WriteString(fmt.Sprintf("- **変更者**: %s\n", mw.getUser(&history.Author)))
-			sb.WriteString(fmt.Sprintf("- **変更日**: %s\n", mw.formatTimeString(history.Created)))
+			fmt.Fprintf(sb, "### 変更 %d\n\n", i+1)
+			fmt.Fprintf(sb, "- **変更者**: %s\n", mw.getUser(&history.Author))
+			fmt.Fprintf(sb, "- **変更日**: %s\n", mw.formatTimeString(history.Created))
 			sb.WriteString("\n")
 
 			for _, item := range history.Items {
-				sb.WriteString(fmt.Sprintf("- **%s**: `%s` → `%s`\n", item.Field, item.FromString, item.ToString))
+				fmt.Fprintf(sb, "- **%s**: `%s` → `%s`\n", item.Field, item.FromString, item.ToString)
 			}
 			sb.WriteString("\n")
 		}

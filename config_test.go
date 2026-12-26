@@ -320,11 +320,14 @@ static_dir = "hugo-jira/static"
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(tmpFile.Name())
+	// 一時ファイルの後始末。失敗してもテスト結果に影響しない
+	defer func() { _ = os.Remove(tmpFile.Name()) }()
 	if _, err := tmpFile.WriteString(tomlContent); err != nil {
 		t.Fatal(err)
 	}
-	tmpFile.Close()
+	if err := tmpFile.Close(); err != nil {
+		t.Fatal(err)
+	}
 
 	cfg, err := LoadConfig(tmpFile.Name())
 	if err != nil {
@@ -355,11 +358,14 @@ api_token = "token"
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(tmpFile.Name())
+	// 一時ファイルの後始末。失敗してもテスト結果に影響しない
+	defer func() { _ = os.Remove(tmpFile.Name()) }()
 	if _, err := tmpFile.WriteString(tomlContent); err != nil {
 		t.Fatal(err)
 	}
-	tmpFile.Close()
+	if err := tmpFile.Close(); err != nil {
+		t.Fatal(err)
+	}
 
 	cfg, err := LoadConfig(tmpFile.Name())
 	if err != nil {

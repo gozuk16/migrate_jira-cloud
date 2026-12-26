@@ -18,7 +18,8 @@ func TestJSONSaver_SaveAndLoad(t *testing.T) {
 	if err != nil {
 		t.Fatalf("一時ディレクトリの作成に失敗: %v", err)
 	}
-	defer os.RemoveAll(tempDir)
+	// 一時ファイルの後始末。失敗してもテスト結果に影響しない
+	defer func() { _ = os.RemoveAll(tempDir) }()
 
 	tests := []struct {
 		name      string
@@ -199,7 +200,8 @@ func TestJSONSaver_LoadIssue_Errors(t *testing.T) {
 	if err != nil {
 		t.Fatalf("一時ディレクトリの作成に失敗: %v", err)
 	}
-	defer os.RemoveAll(tempDir)
+	// 一時ファイルの後始末。失敗してもテスト結果に影響しない
+	defer func() { _ = os.RemoveAll(tempDir) }()
 
 	saver := NewJSONSaver(tempDir)
 
@@ -231,7 +233,8 @@ func TestIssueData_ConfluenceSpaces_SerializeDeserialize(t *testing.T) {
 	if err != nil {
 		t.Fatalf("一時ディレクトリの作成に失敗: %v", err)
 	}
-	defer os.RemoveAll(tempDir)
+	// 一時ファイルの後始末。失敗してもテスト結果に影響しない
+	defer func() { _ = os.RemoveAll(tempDir) }()
 
 	saver := NewJSONSaver(tempDir)
 
@@ -289,7 +292,7 @@ func TestIssueData_ConfluenceSpaces_SerializeDeserialize(t *testing.T) {
 			}
 
 			// Assert
-			if tt.confluenceSpaces == nil || len(tt.confluenceSpaces) == 0 {
+			if len(tt.confluenceSpaces) == 0 {
 				// nilや空マップはomitemptyによりnilで復元される
 				if len(loaded.ConfluenceSpaces) != 0 {
 					t.Errorf("LoadIssue() ConfluenceSpaces = %v, want nil or empty", loaded.ConfluenceSpaces)

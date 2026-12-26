@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -66,7 +65,7 @@ func newTestConfluenceServer(t *testing.T, pageToSpace map[string]string, spaceN
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(ConfluencePageInfo{
+		encodeJSON(t, w, ConfluencePageInfo{
 			ID:      pageID,
 			SpaceID: spaceID,
 			Title:   "Page " + pageID,
@@ -81,7 +80,7 @@ func newTestConfluenceServer(t *testing.T, pageToSpace map[string]string, spaceN
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(ConfluenceSpaceInfo{
+		encodeJSON(t, w, ConfluenceSpaceInfo{
 			ID:   spaceID,
 			Key:  spaceID,
 			Name: name,
@@ -98,7 +97,7 @@ func TestGetSpaceInfo_Cache(t *testing.T) {
 		if r.URL.Path == "/wiki/api/v2/spaces/SP1" {
 			callCount++
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(ConfluenceSpaceInfo{
+			encodeJSON(t, w, ConfluenceSpaceInfo{
 				ID:   "SP1",
 				Key:  "SPACE",
 				Name: "テストスペース",
@@ -160,7 +159,7 @@ func TestSpaceCache_ConcurrentAccess(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(ConfluenceSpaceInfo{
+		encodeJSON(t, w, ConfluenceSpaceInfo{
 			ID:   spaceID,
 			Key:  spaceID,
 			Name: name,
@@ -245,7 +244,7 @@ func TestSpaceCache_ConcurrentReadWrite(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(ConfluenceSpaceInfo{
+		encodeJSON(t, w, ConfluenceSpaceInfo{
 			ID:   spaceID,
 			Key:  spaceID,
 			Name: spaceName,

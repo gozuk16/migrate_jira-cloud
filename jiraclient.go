@@ -148,7 +148,8 @@ func (jc *JIRAClient) SearchJQLV3(jql string, maxResults int) ([]string, error) 
 		// ステータスコードの確認
 		if resp.StatusCode != http.StatusOK {
 			bodyBytes, _ := io.ReadAll(resp.Body)
-			resp.Body.Close()
+			// 読み取りの失敗は読む側で扱うので、Close の失敗は捨てる
+			_ = resp.Body.Close()
 			slog.Error("JQL検索エラー",
 				"status", resp.StatusCode,
 				"body", string(bodyBytes))
@@ -157,7 +158,8 @@ func (jc *JIRAClient) SearchJQLV3(jql string, maxResults int) ([]string, error) 
 
 		// レスポンスボディを読み取り
 		bodyBytes, err := io.ReadAll(resp.Body)
-		resp.Body.Close()
+		// 読み取りの失敗は読む側で扱うので、Close の失敗は捨てる
+		_ = resp.Body.Close()
 		if err != nil {
 			slog.Error("レスポンスボディ読み取りエラー",
 				"error", err)
@@ -443,7 +445,8 @@ func (jc *JIRAClient) GetDevStatusDetails(issueID, applicationType, dataType str
 		slog.Debug("HTTPリクエスト実行エラー", "error", err)
 		return nil, nil, fmt.Errorf("HTTPリクエストの実行に失敗: %w", err)
 	}
-	defer resp.Body.Close()
+	// 読み取り専用。読み取りの失敗は読む側で扱うので、Close の失敗は捨てる
+	defer func() { _ = resp.Body.Close() }()
 
 	duration := time.Since(startTime)
 	bodyBytes, _ := io.ReadAll(resp.Body)
@@ -578,7 +581,8 @@ func (jc *JIRAClient) GetDevStatusGraphQL(issueID string) (*DevStatusDetail, []b
 		slog.Debug("GraphQL HTTPリクエスト実行エラー", "error", err)
 		return nil, nil, fmt.Errorf("GraphQLリクエスト実行失敗: %w", err)
 	}
-	defer resp.Body.Close()
+	// 読み取り専用。読み取りの失敗は読む側で扱うので、Close の失敗は捨てる
+	defer func() { _ = resp.Body.Close() }()
 
 	duration := time.Since(startTime)
 	bodyBytes, err := io.ReadAll(resp.Body)

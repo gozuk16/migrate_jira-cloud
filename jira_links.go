@@ -7,6 +7,9 @@ import (
 	"strings"
 )
 
+// digitsOnlyPattern は数字だけの値（単位なしの幅指定）にマッチする
+var digitsOnlyPattern = regexp.MustCompile(`^\d+$`)
+
 // ImageAttributes は画像の属性を保持する構造体
 type ImageAttributes struct {
 	Width string // 例: "300px"
@@ -78,7 +81,7 @@ func parseImageAttributes(attrStr string) ImageAttributes {
 		switch key {
 		case "width":
 			// 数値のみの場合は "px" を追加
-			if matched, _ := regexp.MatchString(`^\d+$`, value); matched {
+			if digitsOnlyPattern.MatchString(value) {
 				attrs.Width = value + "px"
 			} else {
 				attrs.Width = value
@@ -381,14 +384,14 @@ func (mw *MarkdownWriter) convertColorMarkup(text string) string {
 				result.WriteString("</span>")
 			}
 			colorStack = append(colorStack, colorValue)
-			result.WriteString(fmt.Sprintf(`<span style="color:%s">`, colorValue))
+			fmt.Fprintf(&result, `<span style="color:%s">`, colorValue)
 		} else {
 			// 閉じタグ {color}
 			if len(colorStack) > 0 {
 				result.WriteString("</span>")
 				colorStack = colorStack[:len(colorStack)-1]
 				if len(colorStack) > 0 {
-					result.WriteString(fmt.Sprintf(`<span style="color:%s">`, colorStack[len(colorStack)-1]))
+					fmt.Fprintf(&result, `<span style="color:%s">`, colorStack[len(colorStack)-1])
 				}
 			}
 		}

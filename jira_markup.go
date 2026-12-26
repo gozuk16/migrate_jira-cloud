@@ -400,32 +400,6 @@ func ensureBlankLinesAroundImages(text string) string {
 	return strings.Join(result, "\n")
 }
 
-// convertJIRAHeadingsToMarkdown は JIRA の見出しマークアップを Markdown に変換する
-// h1. 見出し → # 見出し
-// h2. 見出し → ## 見出し
-func (mw *MarkdownWriter) convertJIRAHeadingsToMarkdown(text string) string {
-	lines := strings.Split(text, "\n")
-	result := make([]string, 0, len(lines))
-
-	headingPattern := regexp.MustCompile(`^h([1-6])\.\s+(.+)$`)
-
-	for _, line := range lines {
-		matches := headingPattern.FindStringSubmatch(line)
-		if len(matches) == 3 {
-			levelStr := matches[1]
-			title := matches[2]
-			level, _ := strconv.Atoi(levelStr)
-			hashes := strings.Repeat("#", level)
-			converted := hashes + " " + title
-			result = append(result, converted)
-		} else {
-			result = append(result, line)
-		}
-	}
-
-	return strings.Join(result, "\n")
-}
-
 // convertJIRAListsToMarkdown は JIRA のリストマークアップを Markdown に変換する
 // * リスト → - リスト
 // ** りすと2 → (4スペース)- りすと2
